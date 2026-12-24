@@ -25,7 +25,7 @@ import requests
 
 # ===================== SETTINGS =====================
 TERM = "202730"                 # Spring 2027 in Northeastern's format (year + 30). Confirm in Banner.
-CRNS = ["12345", "23456"]       # CRNs to watch
+CRNS = ["30477", "39427","40858"]       # CRNs to watch
 CHECK_EVERY_SECONDS = 180       # 3 minutes (plus a little random delay)
 SEND_METHOD = "email"          # "twilio" or "email"
 
