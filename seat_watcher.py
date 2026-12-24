@@ -26,6 +26,10 @@ import requests
 # ===================== SETTINGS =====================
 TERM = "202730"                 # Spring 2027 in Northeastern's format (year + 30). Confirm in Banner.
 CRNS = ["30477", "39427", "40858"]       # CRNs to watch
+# Optional: exact course names to show. Any CRN not listed here uses Banner's name.
+COURSE_NAMES = {
+    # "30477": "FINA 2730 - Fintech and Financial Innovation",
+}
 CHECK_EVERY_SECONDS = 180       # 3 minutes (plus a little random delay)
 SEND_METHOD = "telegram"        # "telegram", "email", or "twilio"
 
@@ -70,6 +74,8 @@ def get_seats(s, crn):
 
 
 def get_course_name(s, crn):
+    if crn in COURSE_NAMES:
+        return COURSE_NAMES[crn]
     r = s.post(f"{BASE}/searchResults/getClassDetails",
                data={"term": TERM, "courseReferenceNumber": crn}, timeout=20)
 
@@ -89,16 +95,26 @@ def fmt_time(t):  # "1335" -> "1:35pm"
     return f"{(h - 1) % 12 + 1}:{m}{'am' if h < 12 else 'pm'}"
 
 
-def get_meeting_times(s, crn):
+def get_times_and_professor(s, crn):
+    """Returns (schedule lines, professor names)."""
     r = s.get(f"{BASE}/searchResults/getFacultyMeetingTimes",
               params={"term": TERM, "courseReferenceNumber": crn}, timeout=20)
-    lines = []
+    times, profs = [], []
     for item in r.json().get("fmt", []):
         mt = item.get("meetingTime", {})
         days = "/".join(abbr for key, abbr in DAYS if mt.get(key))
         if mt.get("beginTime") and mt.get("endTime"):
-            lines.append(f"{days} {fmt_time(mt['beginTime'])}-{fmt_time(mt['endTime'])}")
-    return "; ".join(dict.fromkeys(lines)) or "time TBA"
+            times.append(f"{days} {fmt_time(mt['beginTime'])}-{fmt_time(mt['endTime'])}")
+        for f in item.get("faculty", []):
+            name = f.get("displayName", "")
+            if ", " in name:  # "Last, First" -> "First Last"
+                last, first = name.split(", ", 1)
+                name = f"{first} {last}"
+            if name:
+                profs.append(name)
+    schedule = "\n".join(dict.fromkeys(times)) or "Time TBA"
+    professor = ", ".join(dict.fromkeys(profs)) or "TBA"
+    return schedule, professor
 
 
 def send_text(body):
@@ -130,12 +146,11 @@ def send_text(body):
 
 def alert(s, crn, seats, waitlist):
     name = get_course_name(s, crn)
-    times = get_meeting_times(s, crn)
-    note = f", {waitlist} on waitlist" if waitlist else ""
-    send_text(f"Seat open: {name} ({seats} seat(s){note}). {times}")
-    time.sleep(5)  # keeps the two texts arriving in order
+    schedule, professor = get_times_and_professor(s, crn)
     send_text(crn)
-    log(f"Texted about CRN {crn}: {name}, {times}")
+    time.sleep(3)  # keeps the two messages in order
+    send_text(f"Seats open: {seats}\n{name}\nProfessor: {professor}\n{schedule}")
+    log(f"Alerted about CRN {crn}: {name}, {professor}")
 
 
 def main():
