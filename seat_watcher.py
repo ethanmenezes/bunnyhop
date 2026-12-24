@@ -25,7 +25,7 @@ import requests
 
 # ===================== SETTINGS =====================
 TERM = "202730"                 # Spring 2027 in Northeastern's format (year + 30). Confirm in Banner.
-CRNS = ["30477", "39427", "40858"]       # CRNs to watch
+CRNS = ["30477", "40858"]       # CRNs to watch
 # Optional: exact course names to show. Any CRN not listed here uses Banner's name.
 COURSE_NAMES = {
     # "30477": "FINA 2730 - Fintech and Financial Innovation",
