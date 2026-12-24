@@ -25,10 +25,12 @@ import requests
 
 # ===================== SETTINGS =====================
 TERM = "202730"                 # Spring 2027 in Northeastern's format (year + 30). Confirm in Banner.
-CRNS = ["30477", "39427","40858"]       # CRNs to watch
+CRNS = ["30477", "39427", "40858"]       # CRNs to watch
 CHECK_EVERY_SECONDS = 180       # 3 minutes (plus a little random delay)
-SEND_METHOD = "email"          # "twilio" or "email"
+SEND_METHOD = "telegram"        # "telegram", "email", or "twilio"
 
+# Telegram: set these environment variables
+#   TELEGRAM_TOKEN (from @BotFather), TELEGRAM_CHAT_ID (your chat id)
 # Twilio: set these environment variables
 #   TWILIO_SID, TWILIO_TOKEN, TWILIO_FROM (your Twilio number), MY_PHONE (e.g. +16175551234)
 # Email-to-text: set these environment variables
@@ -100,7 +102,14 @@ def get_meeting_times(s, crn):
 
 
 def send_text(body):
-    if SEND_METHOD == "twilio":
+    if SEND_METHOD == "telegram":
+        r = requests.post(
+            f"https://api.telegram.org/bot{os.environ['TELEGRAM_TOKEN']}/sendMessage",
+            data={"chat_id": os.environ["TELEGRAM_CHAT_ID"], "text": body},
+            timeout=20,
+        )
+        r.raise_for_status()
+    elif SEND_METHOD == "twilio":
         sid = os.environ["TWILIO_SID"]
         r = requests.post(
             f"https://api.twilio.com/2010-04-01/Accounts/{sid}/Messages.json",
