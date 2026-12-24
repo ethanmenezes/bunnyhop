@@ -1,0 +1,25 @@
+name: Seat watcher
+
+on:
+  schedule:
+    - cron: "17 * * * *"   # starts a run every hour (off the busy top-of-hour)
+  workflow_dispatch:        # lets you start it manually from the Actions tab
+
+concurrency:
+  group: seat-watcher       # never two runs at once
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 65
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests
+      - run: python seat_watcher.py --minutes 55
+        env:
+          GMAIL_ADDRESS: ${{ secrets.GMAIL_ADDRESS }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          SMS_GATEWAY: ${{ secrets.SMS_GATEWAY }}
